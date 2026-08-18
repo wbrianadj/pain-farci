@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Minus, ShoppingCart, Check } from 'lucide-react';
 import { Card, CardContent } from './ui/Card';
 import Button from './ui/Button';
@@ -16,31 +16,79 @@ export default function ProductCard({ product }) {
   const { addItem } = useCart();
   const { showToast } = useToast();
   const [quantite, setQuantite] = useState(1);
-  const [selectedGarnitures, setSelectedGarnitures] = useState([]);
+  const [selectedOptions, setSelectedOptions] = useState({});
+  const [fromageChecked, setFromageChecked] = useState(true);
 
-  const garnitures = product.garnitures || [];
+  const options = product.options || [];
 
-  const toggleGarniture = (garniture) => {
-    setSelectedGarnitures((prev) => {
-      const exists = prev.find((g) => g.id === garniture.id);
-      if (exists) {
-        return prev.filter((g) => g.id !== garniture.id);
+  // Initialiser les options obligatoires par défaut
+  useEffect(() => {
+    const initial = {};
+    options.forEach((opt) => {
+      if (opt.type === 'inclus' && opt.valeurs.length > 0) {
+        initial[opt.id] = opt.valeurs[0].id;
+      } else if (opt.type === 'choix-unique' && opt.obligatoire && opt.valeurs.length > 0) {
+        // Par défaut : première valeur (la moins chère)
+        const sorted = [...opt.valeurs].sort((a, b) => a.supplement - b.supplement);
+        initial[opt.id] = sorted[0].id;
       }
-      return [...prev, garniture];
     });
+    setSelectedOptions(initial);
+  }, [options]);
+
+  const getOption = (optionId) => options.find((o) => o.id === optionId);
+  const getValeur = (optionId, valeurId) => {
+    const opt = getOption(optionId);
+    return opt?.valeurs.find((v) => v.id === valeurId);
   };
 
-  const garnituresPrice = selectedGarnitures.reduce(
-    (sum, g) => sum + g.supplement,
-    0
-  );
-  const totalPrice = (product.prix + garnituresPrice) * quantite;
+  const selectedGarniture = getValeur('garniture', selectedOptions['garniture']);
+  const selectedPiment = getValeur('piment', selectedOptions['piment']);
+
+  // Calcul du supplément (hors fromage car toujours inclus)
+  const garnitureSupplement = selectedGarniture?.supplement || 0;
+  const totalPrice = (product.prix + garnitureSupplement) * quantite;
+
+  const handleSelectOption = (optionId, valeurId) => {
+    setSelectedOptions((prev) => ({ ...prev, [optionId]: valeurId }));
+  };
 
   const handleAddToCart = () => {
-    const itemId = [
-      product.id,
-      ...selectedGarnitures.map((g) => g.id).sort(),
-    ].join('_');
+    // Vérifier si toutes les options obligatoires sont choisies
+    for (const opt of options) {
+      if (opt.obligatoire && !selectedOptions[opt.id]) {
+        showToast(`Veuillez choisir : ${opt.nom}`, 'error');
+        return;
+      }
+    }
+
+    // Construire le détail des options pour l'item
+    const optionDetails = [];
+    options.forEach((opt) => {
+      const val = getValeur(opt.id, selectedOptions[opt.id]);
+      if (val && opt.type !== 'inclus') {
+        optionDetails.push({
+          id: val.id,
+          nom: val.nom,
+          supplement: val.supplement || 0,
+        });
+      }
+    });
+
+    // Ajouter le fromage s'il y a une option fromage
+    const fromageOpt = getOption('fromage');
+    if (fromageOpt && fromageChecked) {
+      const fromageVal = fromageOpt.valeurs[0];
+      optionDetails.push({
+        id: fromageVal.id,
+        nom: 'Fromage',
+        supplement: fromageVal.supplement || 0,
+      });
+    }
+
+    const itemId = [product.id, ...optionDetails.map((g) => g.id).sort()].join(
+      '_'
+    );
 
     addItem({
       id: itemId,
@@ -49,17 +97,14 @@ export default function ProductCard({ product }) {
       prix: product.prix,
       image: product.image,
       quantite,
-      garnitures: selectedGarnitures,
+      options: optionDetails,
+      garnitures: optionDetails, // pour compatibilité
     });
 
-    showToast(
-      `${quantite} × ${product.nom} ajouté au panier`,
-      'success'
-    );
+    showToast(`${quantite} × ${product.nom} ajouté au panier`, 'success');
 
     // Reset
     setQuantite(1);
-    setSelectedGarnitures([]);
   };
 
   const categorie = CATEGORIE_LABELS[product.categorie];
@@ -97,39 +142,64 @@ export default function ProductCard({ product }) {
           {product.description}
         </p>
 
-        {/* Garnitures */}
-        {garnitures.length > 0 && (
-          <div className="mt-4">
-            <p className="text-sm font-semibold text-dark mb-2">
-              Garnitures supplémentaires
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {garnitures.map((garniture) => {
-                const isSelected = selectedGarnitures.some(
-                  (g) => g.id === garniture.id
-                );
-                return (
-                  <button
-                    key={garniture.id}
-                    onClick={() => toggleGarniture(garniture)}
-                    disabled={!product.disponible}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border-2 transition-colors ${
-                      isSelected
-                        ? 'bg-primary border-primary text-white'
-                        : 'border-cream-dark text-dark hover:border-primary'
-                    } disabled:opacity-50 disabled:cursor-not-allowed`}
-                  >
-                    {isSelected && <Check className="h-3 w-3" />}
-                    {garniture.nom}
-                    {garniture.supplement > 0 && (
-                      <span className={isSelected ? 'text-white/80' : 'text-primary'}>
-                        +{garniture.supplement.toLocaleString('fr-FR')} F
+        {/* Options */}
+        {options.length > 0 && (
+          <div className="mt-4 space-y-4">
+            {options.map((opt) => (
+              <div key={opt.id}>
+                {opt.type === 'inclus' ? (
+                  // Option toujours incluse (fromage)
+                  <div className="flex items-center gap-2 p-2 rounded-lg bg-cream">
+                    <Check className="h-4 w-4 text-green-600" />
+                    <div>
+                      <span className="text-sm font-semibold text-dark">
+                        {opt.valeurs[0]?.nom}
                       </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                      <span className="ml-2 text-xs text-green-700 font-medium">
+                        Inclus
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-sm font-semibold text-dark mb-2">
+                      {opt.nom}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {opt.valeurs.map((valeur) => {
+                        const isSelected = selectedOptions[opt.id] === valeur.id;
+                        return (
+                          <button
+                            key={valeur.id}
+                            onClick={() => handleSelectOption(opt.id, valeur.id)}
+                            disabled={!product.disponible}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border-2 transition-colors ${
+                              isSelected
+                                ? 'bg-primary border-primary text-white'
+                                : 'border-cream-dark text-dark hover:border-primary'
+                            } disabled:opacity-50 disabled:cursor-not-allowed`}
+                          >
+                            {isSelected && <Check className="h-3 w-3" />}
+                            {valeur.nom}
+                            {valeur.supplement > 0 && (
+                              <span
+                                className={
+                                  isSelected
+                                    ? 'text-white/80'
+                                    : 'text-primary'
+                                }
+                              >
+                                +{valeur.supplement.toLocaleString('fr-FR')} F
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
           </div>
         )}
 

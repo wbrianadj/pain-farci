@@ -27,37 +27,37 @@ export function construireMessageWhatsApp({ panier, client, mode, total }) {
     })
     .join('\n');
 
-  const modeTexte = mode === 'livraison' ? '🚗 Livraison' : '🏪 Retrait en magasin';
+  const modeTexte = mode === 'livraison' ? ' Livraison' : ' Retrait en magasin';
 
   const message = [
-    '👋 *Bonjour PAIN FARCI 225 !*',
+    ' *Bonjour PAIN FARCI 225 !*',
     '',
-    '🛒 *NOUVELLE COMMANDE*',
+    ' *NOUVELLE COMMANDE*',
     '',
-    `📦 *Articles :*`,
+    ` *Articles :*`,
     lignes,
     '',
-    `💰 *Total :* ${formatPrix(total)}`,
+    ` *Total :* ${formatPrix(total)}`,
     '',
-    `📍 *Mode :* ${modeTexte}`,
+    ` *Mode :* ${modeTexte}`,
   ];
 
   if (mode === 'livraison') {
     message.push(
       '',
-      `🚚 *Adresse de livraison :*`,
-      `🏙️ Commune : ${client.commune}`,
-      `🏘️ Quartier : ${client.quartier}`,
-      client.repere ? `📍 Repère : ${client.repere}` : ''
+      ` *Adresse de livraison :*`,
+      ` Commune : ${client.commune}`,
+      ` Quartier : ${client.quartier}`,
+      client.repere ? ` Repère : ${client.repere}` : ''
     );
   } else {
-    message.push('', '🏪 Je viens récupérer ma commande en magasin.');
+    message.push('', ' Je viens récupérer ma commande en magasin.');
   }
 
   message.push(
     '',
-    `👤 *Nom :* ${client.nom}`,
-    `📞 *Téléphone :* ${client.telephone}`,
+    ` *Nom :* ${client.nom}`,
+    ` *Téléphone :* ${client.telephone}`,
     client.whatsapp ? `💬 *WhatsApp :* ${client.whatsapp}` : ''
   );
 

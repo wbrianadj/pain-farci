@@ -7,52 +7,73 @@
 //   image: string,
 //   disponible: boolean,
 //   categorie: 'pain-farci' | 'bombe' | 'jus',
-//   variantes: [{ id, nom, prix }] | null
+//   options: [
+//     {
+//       id: string,
+//       nom: string,
+//       type: 'choix-unique' | 'inclus',
+//       obligatoire: boolean,
+//       valeurs: [{ id, nom, supplement }]
+//       // pour type 'inclus' : valeurs = [{ id, nom, supplement }] avec une seule valeur
+//     }
+//   ]
 // }
 
 export const produits = [
-  // ============ PAINS FARCIS ============
+  // ============ PAIN FARCI (UNIQUE avec options) ============
   {
-    id: 'pain-farci-saucisson',
-    nom: 'Pain Farci Saucisson',
-    description: 'Pain farci au saucisson (poulet) + fromage fondant.',
+    id: 'pain-farci',
+    nom: 'Pain Farci',
+    description:
+      'Notre pain farci garni de viande ou saucisson (poulet) + fromage fondant. Ajoutez du poulet en supplément !',
     prix: 500,
     image: '/images/pain farci.jpg',
     disponible: true,
     categorie: 'pain-farci',
-    variantes: null,
-  },
-  {
-    id: 'pain-farci-viande',
-    nom: 'Pain Farci Viande',
-    description: 'Pain farci à la viande + fromage fondant.',
-    prix: 500,
-    image: '/images/pain farci.jpg',
-    disponible: true,
-    categorie: 'pain-farci',
-    variantes: null,
-  },
-  {
-    id: 'pain-farci-poulet',
-    nom: 'Pain Farci Poulet',
-    description: 'Pain farci au poulet + fromage fondant.',
-    prix: 1000,
-    image: '/images/pain farci.jpg',
-    disponible: true,
-    categorie: 'pain-farci',
-    variantes: null,
+    options: [
+      {
+        id: 'garniture',
+        nom: 'Choisissez la garniture',
+        type: 'choix-unique',
+        obligatoire: true,
+        valeurs: [
+          { id: 'viande', nom: 'Viande', supplement: 0 },
+          { id: 'saucisson', nom: 'Saucisson (poulet)', supplement: 0 },
+          { id: 'poulet', nom: 'Poulet', supplement: 500 },
+        ],
+      },
+      {
+        id: 'fromage',
+        nom: 'Fromage',
+        type: 'inclus',
+        obligatoire: true,
+        valeurs: [{ id: 'fromage', nom: 'Fromage', supplement: 0 }],
+      },
+      {
+        id: 'piment',
+        nom: 'Piment (complément gratuit)',
+        type: 'choix-unique',
+        obligatoire: true,
+        valeurs: [
+          { id: 'sans-piment', nom: 'Sans piment', supplement: 0 },
+          { id: 'avec-piment', nom: 'Avec piment', supplement: 0 },
+        ],
+      },
+    ],
   },
 
   // ============ BOMBE AU FROMAGE ============
   {
     id: 'bombe-fromage',
     nom: 'Bombe au Fromage',
-    description: 'Notre spécialité : une bombe croustillante garnie de fromage fondant.',
+    description:
+      'Notre spécialité : une bombe croustillante garnie de fromage fondant.',
     prix: 1000,
     image: '/images/Bombe au fromage.jpg',
     disponible: true,
     categorie: 'bombe',
-    variantes: null,
+    options: [],
+    
   },
 
   // ============ JUS (ACCOMPAGNEMENTS) ============
@@ -64,17 +85,17 @@ export const produits = [
     image: '/images/lait au menthe.jpg',
     disponible: true,
     categorie: 'jus',
-    variantes: null,
+    options: [],
   },
   {
     id: 'jus-bissap',
     nom: 'Jus Bissap',
-    description: 'Jus d\'hibiscus traditionnel, sucré et rafraîchissant.',
+    description: "Jus d'hibiscus traditionnel, sucré et rafraîchissant.",
     prix: 300,
     image: '/images/Bissap.jpg',
     disponible: true,
     categorie: 'jus',
-    variantes: null,
+    options: [],
   },
   {
     id: 'jus-lait',
@@ -84,6 +105,6 @@ export const produits = [
     image: '/images/Lait.jpg',
     disponible: true,
     categorie: 'jus',
-    variantes: null,
+    options: [],
   },
 ];
